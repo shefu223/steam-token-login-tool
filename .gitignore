@@ -1,0 +1,8 @@
+/target
+/gen
+nfa.exe
+*.pdb
+Thumbs.db
+.DS_Store
+node_modules/
+AGENTS.md

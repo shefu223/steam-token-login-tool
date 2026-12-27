@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NFA Loader</title>
+  <link rel="icon" href="assets/logo.png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="window">
+    <header data-tauri-drag-region>
+      <img src="assets/logo.png" width="40" height="40" alt="" draggable="false">
+      <strong>NFA Loader</strong>
+      <span class="brand">shefu223.shop</span>
+      <button id="settings" aria-label="Settings" title="Settings" data-icon="gear"></button>
+      <button id="help" aria-label="About NFA Loader" title="About NFA Loader" data-icon="help"></button>
+      <div class="controls">
+        <button id="minimize" aria-label="Minimize" data-icon="minus"></button>
+        <button id="maximize" aria-label="Maximize or restore" data-icon="square"></button>
+        <button id="close" aria-label="Close" data-icon="close"></button>
+      </div>
+    </header>
+
+    <main>
+      <aside aria-label="Saved accounts">
+        <div class="heading">
+          <h1>Accounts</h1><span id="count"></span>
+          <button id="recheck" aria-label="Check all accounts" title="Check all accounts" data-icon="refresh" hidden></button>
+          <button id="deleteAll" aria-label="Delete all accounts" title="Delete all accounts" hidden>Delete all</button>
+        </div>
+        <label class="search">
+          <span data-icon="search"></span>
+          <input id="query" type="search" placeholder="Search accounts" aria-label="Search accounts" autocomplete="off" spellcheck="false">
+          <kbd>Ctrl K</kbd>
+        </label>
+        <p id="checkStatus" aria-live="polite" hidden></p>
+        <div id="list" tabindex="-1" aria-label="Accounts" role="group"><div id="items"></div></div>
+        <p id="notice" role="alert" hidden></p>
+        <button id="add" class="secondary"><span data-icon="plus"></span>Add account</button>
+      </aside>
+      <section class="profile" aria-label="Account details">
+        <div class="scroll">
+          <div class="landscape" aria-hidden="true"></div>
+          <div id="detail"></div>
+        </div>
+        <footer>
+          <button id="launch" class="primary"><span data-icon="steam"></span><span>Open Steam</span></button>
+          <p id="hint">Sign in or switch accounts in Steam.</p>
+        </footer>
+      </section>
+    </main>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <dialog id="addDialog" aria-labelledby="addTitle">
+    <div class="heading">
+      <h2 id="addTitle">Add account</h2>
+      <button data-close data-icon="close" aria-label="Close"></button>
+    </div>
+    <p id="pasteHint">Paste the account as username----token. The token stays on this PC and is only sent to Steam.</p>
+    <input id="credential" type="text" placeholder="username----eyJ…" aria-label="Account line" aria-describedby="pasteHint"
+           autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button class="secondary" data-close>Cancel</button>
+      <button id="enroll" class="primary">Add account</button>
+    </div>
+  </dialog>
+  <dialog id="removeDialog" aria-labelledby="removeTitle" aria-describedby="removeDescription">
+    <h2 id="removeTitle">Delete account?</h2>
+    <p id="removeDescription"></p>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button class="secondary" data-close autofocus>Cancel</button>
+      <button id="remove" class="danger">Delete</button>
+    </div>
+  </dialog>
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmDescription">
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmDescription"></p>
+    <div class="actions">
+      <button class="secondary" data-close autofocus>Cancel</button>
+      <button id="confirmAction" class="primary">Continue</button>
+    </div>
+  </dialog>
+  <dialog id="settingsDialog" aria-labelledby="settingsTitle">
+    <div class="heading">
+      <h2 id="settingsTitle">Settings</h2>
+      <button data-close data-icon="close" aria-label="Close"></button>
+    </div>
+    <p class="setLabel">Steam Web API key <span class="optional">optional</span></p>
+    <input id="apiKey" class="field" type="text" placeholder="Paste your key here" aria-label="Steam Web API key"
+           autocomplete="off" spellcheck="false">
+    <p id="keyState" class="keyState"></p>
+    <p class="fine">Only needed for Steam level and VAC status. Everything else works without it. Get a free key at
+      <a id="keyLink" href="https://steamcommunity.com/dev/apikey">steamcommunity.com/dev/apikey</a>. It never leaves this PC.</p>
+    <div class="actions">
+      <button id="keyClear" class="secondary" hidden>Remove key</button>
+      <button id="keySave" class="primary">Save key</button>
+    </div>
+    <div class="rule"></div>
+    <p class="setLabel">Steam on this PC</p>
+    <div class="sessionRow">
+      <button id="signOut" class="secondary"><span data-icon="logout"></span>Log out of Steam</button>
+      <button id="wipeSteam" class="danger"><span data-icon="eraser"></span>Clear Steam data</button>
+    </div>
+    <p class="fine">Logging out makes Steam ask which account to use. Clearing Steam data signs every account out of Steam on this PC. Your saved list here is untouched.</p>
+    <button id="adminRestart" class="secondary wide" hidden><span data-icon="shield"></span>Restart as administrator</button>
+    <p id="versionLine" class="fine center"></p>
+  </dialog>
+  <dialog id="about" aria-labelledby="aboutTitle">
+    <div class="heading"><h2 id="aboutTitle">NFA Loader</h2><button data-icon="close" aria-label="Close" data-close></button></div>
+    <p>Add accounts with username----token. Each token is checked against Steam: the dot on a row turns green when the token works and red when it doesn’t. Checks also read Premier rating, Wingman rank, cooldowns, and — with a free API key in Settings — Steam level and VAC status.</p>
+    <p id="statusHelp">A checkmark marks your selection. A gray dot means the account hasn’t been checked yet; a pulsing dot means a check is running.</p>
+    <p>Select an account and press Log in to sign Steam in as that account. Steam closes and restarts during the switch. Log out and Clear Steam live in Settings.</p>
+    <p>Tokens are stored locally under your Windows user and are only sent to Steam, plus shefu223.shop for warranty time. Deleting an entry here never changes the Steam account itself.</p>
+    <p id="source">Press Ctrl K to search. Hover a row and click the trash icon, or focus it and press Delete, to remove it.</p>
+    <button class="primary" data-close>Got it</button>
+  </dialog>
+  <template id="row">
+    <div class="item">
+      <button class="row" aria-pressed="false">
+        <span class="avatar"></span>
+        <span class="identity"><strong></strong><small></small></span>
+        <span class="indicator"><span class="dot"></span><span data-icon="check"></span></span>
+      </button>
+      <button class="discard" data-icon="trash" title="Delete account from list"></button>
+    </div>
+  </template>
+  <template id="account">
+    <div class="intro">
+      <span class="avatar"><span class="presence" hidden></span></span>
+    </div>
+    <div class="name"><h2></h2><span class="active" hidden>In Steam</span><span class="prime" hidden>Prime</span></div>
+    <div class="identifier"><span></span><button data-icon="copy" aria-label="Copy Steam ID" title="Copy Steam ID"></button></div>
+    <dl></dl>
+    <div class="tools"></div>
+  </template>
+</body>
+</html>
