@@ -2,8 +2,6 @@
 
 const $ = selector => document.querySelector(selector);
 const native = window.__TAURI__;
-const preview = !native && location.search === "?preview" &&
-  (location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname));
 const legacyKey = "shefu.accounts.v1";
 const APP_VERSION = "2.0.0";
 const windowApi = native?.window.getCurrentWindow();
@@ -119,27 +117,7 @@ function notify(text) {
 function mockInvoke(command, args = {}) {
   const now = nowSec();
   if (!mockInvoke.db) {
-    const seeded = (window.exampleAccounts ?? []).map((sample, i) => {
-      const valid = sample.state !== "Token invalid";
-      const entry = {
-        login: sample.name, sid: sample.id, added: now - i * 3600,
-        expires: valid ? now + 5000000 : now - 100,
-        warranty: sample.warranty === "Ended" ? now - 100 : now + 19242, noWarranty: false
-      };
-      const report = {
-        sid: sample.id, verdict: valid ? "live" : "dead", persona: sample.name,
-        avatar: sample.photo ? "../preview/" + sample.photo + ".png" : null,
-        presence: 1, premier: Number(sample.rating) || null, wins: valid ? 42 : null,
-        wingman: valid ? 11 : null, level: Number(sample.level) || null,
-        vac: false, vacCount: 0, gameBans: 0, profileAt: now - 60, deepAt: now - 60
-      };
-      return { entry, report };
-    });
-    mockInvoke.db = {
-      entries: seeded.map(s => s.entry),
-      reports: Object.fromEntries(seeded.map(s => [s.report.sid, s.report])),
-      active: null, keyed: false
-    };
+    mockInvoke.db = { entries: [], reports: {}, active: null, keyed: false };
   }
   const db = mockInvoke.db;
   const find = sid => db.entries.find(e => e.sid === sid);
@@ -157,7 +135,7 @@ function mockInvoke(command, args = {}) {
         }
         case "dismiss": db.entries = db.entries.filter(e => e.sid !== args.sid); delete db.reports[args.sid]; return resolve();
         case "purge": db.entries = []; db.reports = {}; return resolve();
-        case "export_line": { const e = find(args.sid); return e ? resolve(e.login + "----eyJ0eXAiOiJKV1QiLCJhbGciOiJFZERTQSJ9.preview") : reject("That account is no longer in the list."); }
+        case "export_line": { const e = find(args.sid); return e ? resolve(e.login + "----eyJhbGciOiJFZERTQSJ9.sig") : reject("That account is no longer in the list."); }
         case "save_key": db.keyed = !!String(args.key ?? "").trim(); return resolve(db.keyed);
         case "sign_in": { const e = find(args.sid); if (!e) return reject("That account is no longer in the list."); db.active = e.login; return resolve("Signed in as " + e.login + ". Steam is starting."); }
         case "sign_out": db.active = null; return resolve("Signed out. Steam will ask which account to use.");
@@ -572,7 +550,7 @@ function paintFooter() {
     $("#hint").textContent = "No token saved for this entry. Add it again with username----token to log in from here.";
   } else {
     label.textContent = "Open Steam";
-    $("#hint").textContent = preview ? "Preview · Steam opens in the Windows app." : "Add an account with username----token, or open Steam to sign in.";
+    $("#hint").textContent = "Add an account with username----token, or open Steam to sign in.";
   }
 }
 
@@ -1059,18 +1037,6 @@ async function start() {
       try { await windowApi[method](); } catch { notify("Windows couldn’t change the window. Please try again."); }
     };
   }
-  if (preview) {
-    $("#pasteHint").textContent = "Preview only. Paste any username----token sample. Nothing is saved or sent.";
-    $("#statusHelp").textContent = "A checkmark marks your selection. Green and red dots reflect valid and invalid tokens in the sample snapshot.";
-    $("#source").textContent = "This preview uses saved sample data. Reload to restore it.";
-    await new Promise((resolve, reject) => {
-      const script = element("script");
-      script.src = "../preview/data.js";
-      script.onload = resolve;
-      script.onerror = reject;
-      document.head.append(script);
-    });
-  }
   try {
     legacy = readLegacy();
   } catch {
@@ -1079,17 +1045,15 @@ async function start() {
     $("#notice").textContent = "Couldn’t load names saved by the old version. New accounts still work.";
     $("#notice").hidden = false;
   }
-  if (native || preview) {
-    try {
-      const boot = await call("roster");
-      entries = boot.entries ?? [];
-      for (const report of boot.reports ?? []) reports[report.sid] = report;
-      activeLogin = boot.active;
-      elevated = boot.elevated;
-      keyed = boot.keyed;
-    } catch {
-      notify("Couldn’t load your accounts. Restart NFA Loader to retry.");
-    }
+  try {
+    const boot = await call("roster");
+    entries = boot.entries ?? [];
+    for (const report of boot.reports ?? []) reports[report.sid] = report;
+    activeLogin = boot.active;
+    elevated = boot.elevated;
+    keyed = boot.keyed;
+  } catch {
+    notify("Couldn’t load your accounts. Restart NFA Loader to retry.");
   }
   rebuild();
   query.oninput = () => renderList();

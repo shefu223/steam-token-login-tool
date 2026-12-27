@@ -365,7 +365,10 @@ async fn open_steam(app: tauri::AppHandle) -> Result<(), &'static str> {
 
 fn main() {
     #[cfg(windows)]
-    if !steam::elevated() && steam::relaunch_elevated() {
+    if std::env::var_os("GITHUB_ACTIONS").is_none()
+        && !steam::elevated()
+        && steam::relaunch_elevated()
+    {
         return;
     }
     tauri::Builder::default()

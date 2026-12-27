@@ -38,6 +38,5 @@ The build creates `nfa.exe` in the project root. Opening it again brings the exi
 - `src/shop.rs` talks to the warranty API and the release manifest.
 - `src/launch.rs` guards against overlapping Open Steam requests.
 - `ui/` contains the embedded HTML, CSS, JavaScript and artwork.
-- `preview/` contains the browser sample data and images. These files are excluded from the executable.
 - `tauri.conf.json` and `capabilities/` configure the window and its permissions.
 - `latest.json` is the release manifest read by the update check.
